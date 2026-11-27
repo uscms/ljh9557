@@ -9,7 +9,8 @@ import type { User } from '../lib/types'
 
 export default function Register() {
   const [form, setForm] = useState({
-    phone: '', password: '', secondaryPassword: '', inviterNo: '',
+    phone: '', password: '', secondaryPassword: '',
+    inviterNo: new URLSearchParams(window.location.search).get('invite') || '',
     province: '', city: '', county: '',
   })
   const [agreed, setAgreed] = useState(false)
@@ -46,7 +47,7 @@ export default function Register() {
       const res = await api.register({ ...form, agreed: true })
       login(res.token, res.user as User)
       toast.success('注册成功')
-      navigate('/profile')
+      navigate('/home')
     } catch (err) {
       toast.error((err as Error).message)
     } finally {

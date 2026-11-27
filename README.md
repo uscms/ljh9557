@@ -27,6 +27,14 @@
 - 新增 `asset_logs` 表，记录钱包 / 共享额度 / 积分 / 抵用券的每一次收入与支出（转账双方、管理员调整均记账）
 - 会员资料页四个资产卡片均有「明细」入口，按资产类型切换查看收支、备注、余额与时间，支持分页
 
+[公司机 2026-11-27] 底部菜单与会员中心：
+- 会员底部固定四菜单：首页 / 商城 / 购物车 / 我的；管理员在页头进入「管理」
+- 「我的」共 16 个入口：共享查询、内部转账、店铺申请、钱包中心、奖励明细、账户明细、我的订单、我的资产、登录密码、二级密码、个人资料、推广链接、公告、系统消息、留言反馈、退出登录
+- 首页展示资产概览、快捷入口与最新公告；推广链接携带 `?invite=会员编号`，好友注册时自动预填邀请人编号
+- 商城 / 购物车 / 订单：商品由后台上架，加入购物车后提交订单，订单不自动扣钱包，状态由后台管理
+- 公告与系统消息由后台发布，系统消息带已读标记；留言反馈可提交并查看管理员回复；店铺申请可提交并查看审核结果
+- 管理后台扩展为 10 个模块：会员管理 / 汇款管理 / 转账记录 / 公告管理 / 系统消息 / 留言反馈 / 店铺申请 / 商品管理 / 订单管理 / 系统设置
+
 ## 本地启动
 
 [公司机 2026-11-27] 环境：Node 22，MySQL 5.5+（远程服务器需放行 3306 端口并把本机 IP 加入账号授权白名单）。
@@ -61,7 +69,7 @@ npm run dev
 
 ## 数据库说明
 
-`server/schema.sql` 定义 `users`、`recharge_orders`、`transfers`、`asset_logs`、`admin_logs`、`app_settings` 六张表（协议、钱包开关、收款银行 / 账号 / 收款码均存 `app_settings`）。四个金额字段使用 `DECIMAL(18,2)`，避免浮点误差。所有密码使用 bcrypt 哈希存储，明文不会落库。远程 MySQL 需在服务商后台放行 3306 端口并把你的公网 IP 加入账号授权（报 `ERROR 1130` 即 IP 未授权，报 `Access denied to database` 即库名或库权限不对）。建表脚本兼容 MySQL 5.5：只用 `TIMESTAMP DEFAULT CURRENT_TIMESTAMP`，`updated_at` 由代码层 `NOW()` 维护。**收款码字段必须用 `TEXT` 不能用 `MEDIUMTEXT`**——MySQL 5.5 + mysql2 读取 MEDIUMTEXT 每行要数秒甚至卡死；图片在前端压缩到 base64 ≤ 60000 字符。
+`server/schema.sql` 定义 `users`、`recharge_orders`、`transfers`、`asset_logs`、`announcements`、`system_messages`、`message_reads`、`feedbacks`、`shop_applications`、`products`、`cart_items`、`orders`、`order_items`、`admin_logs`、`app_settings` 十五张表（协议、钱包开关、收款银行 / 账号 / 收款码均存 `app_settings`）。四个金额字段使用 `DECIMAL(18,2)`，避免浮点误差。所有密码使用 bcrypt 哈希存储，明文不会落库。远程 MySQL 需在服务商后台放行 3306 端口并把你的公网 IP 加入账号授权（报 `ERROR 1130` 即 IP 未授权，报 `Access denied to database` 即库名或库权限不对）。建表脚本兼容 MySQL 5.5：只用 `TIMESTAMP DEFAULT CURRENT_TIMESTAMP`，`updated_at` 由代码层 `NOW()` 维护。**收款码字段必须用 `TEXT` 不能用 `MEDIUMTEXT`**——MySQL 5.5 + mysql2 读取 MEDIUMTEXT 每行要数秒甚至卡死；图片在前端压缩到 base64 ≤ 60000 字符。
 
 ## 接口一览
 
@@ -87,3 +95,15 @@ npm run dev
 | POST | `/api/transfer` | 会员钱包 / 积分转账（实时到账） |
 | GET | `/api/admin/transfers` | 转账记录（搜索 / 类型 / 分页） |
 | GET | `/api/user/asset-logs` | 会员资产收支明细（类型 / 分页） |
+| PATCH | `/api/user/me/secondary-password` | 修改二级密码 |
+| POST / GET | `/api/user/shop-applications` | 提交 / 查看店铺申请 |
+| GET | `/api/content/announcements` | 会员公告列表 / 详情 |
+| GET | `/api/content/messages` | 会员系统消息列表 / 详情（自动标记已读） |
+| POST / GET | `/api/content/feedbacks` | 提交 / 查看留言反馈 |
+| GET | `/api/shop/products` | 上架商品 |
+| GET / POST / PATCH / DELETE | `/api/shop/cart` | 购物车 |
+| POST / GET | `/api/shop/orders` | 提交 / 查看订单 |
+| GET / POST / PUT / DELETE | `/api/admin/announcements`、`/api/admin/messages` | 公告与系统消息管理 |
+| GET / PATCH | `/api/admin/feedbacks`、`/api/admin/shop-applications` | 留言回复 / 店铺审核 |
+| GET / POST / PUT / DELETE | `/api/admin/products` | 商品管理 |
+| GET / PATCH | `/api/admin/orders` | 订单管理 |

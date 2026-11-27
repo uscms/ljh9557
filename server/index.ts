@@ -7,6 +7,9 @@ import { adminRouter } from './routes/admin.js'
 import { settingsRouter } from './routes/settings.js'
 import { rechargeRouter } from './routes/recharge.js'
 import { transferRouter } from './routes/transfer.js'
+import { contentRouter } from './routes/content.js'
+import { shopRouter } from './routes/shop.js'
+import { adminContentRouter } from './routes/adminContent.js'
 
 const app = express()
 app.use(cors())
@@ -25,7 +28,10 @@ app.use('/api/auth', authRouter)
 app.use('/api/user', userRouter)
 app.use('/api/recharge', rechargeRouter)
 app.use('/api/transfer', transferRouter)
+app.use('/api/content', contentRouter)
+app.use('/api/shop', shopRouter)
 app.use('/api/admin', adminRouter)
+app.use('/api/admin', adminContentRouter)
 app.use('/api/settings', settingsRouter)
 
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

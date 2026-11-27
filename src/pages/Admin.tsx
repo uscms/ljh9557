@@ -3,12 +3,23 @@ import { Layout } from '../components/Layout'
 import UsersPanel from './admin/UsersPanel'
 import RechargesPanel from './admin/RechargesPanel'
 import TransfersPanel from './admin/TransfersPanel'
+import NoticePanel from './admin/NoticePanel'
+import FeedbackPanel from './admin/FeedbackPanel'
+import ShopApplicationsPanel from './admin/ShopApplicationsPanel'
+import ProductsPanel from './admin/ProductsPanel'
+import AdminOrdersPanel from './admin/AdminOrdersPanel'
 import SettingsPanel from './admin/SettingsPanel'
 
 const tabs = [
   { key: 'users', label: '会员管理' },
   { key: 'recharge', label: '汇款管理' },
   { key: 'transfer', label: '转账记录' },
+  { key: 'announcements', label: '公告管理' },
+  { key: 'messages', label: '系统消息' },
+  { key: 'feedback', label: '留言反馈' },
+  { key: 'shop-apps', label: '店铺申请' },
+  { key: 'products', label: '商品管理' },
+  { key: 'orders', label: '订单管理' },
   { key: 'settings', label: '系统设置' },
 ] as const
 
@@ -39,7 +50,7 @@ export default function Admin() {
     <Layout title="管理后台" wide>
       <div className="flex gap-4">
         <aside className="hidden w-44 shrink-0 md:block">
-          <div className="card sticky top-20 space-y-1 p-2">
+          <div className="card sticky top-20 max-h-[calc(100vh-6rem)] space-y-1 overflow-y-auto p-2">
             <p className="px-3 py-2 text-xs text-slate-400">管理菜单</p>
             {tabs.map(t => tabButton(t))}
           </div>
@@ -51,6 +62,12 @@ export default function Admin() {
           {tab === 'users' && <UsersPanel />}
           {tab === 'recharge' && <RechargesPanel />}
           {tab === 'transfer' && <TransfersPanel />}
+          {tab === 'announcements' && <NoticePanel kind="announcement" />}
+          {tab === 'messages' && <NoticePanel kind="message" />}
+          {tab === 'feedback' && <FeedbackPanel />}
+          {tab === 'shop-apps' && <ShopApplicationsPanel />}
+          {tab === 'products' && <ProductsPanel />}
+          {tab === 'orders' && <AdminOrdersPanel />}
           {tab === 'settings' && <SettingsPanel />}
         </div>
       </div>

@@ -80,6 +80,123 @@ CREATE TABLE IF NOT EXISTS asset_logs (
   INDEX idx_asset_logs_user_type (user_id, asset_type, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 公告（管理员发布）
+CREATE TABLE IF NOT EXISTS announcements (
+  id          BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  title       VARCHAR(128) NOT NULL,
+  content     TEXT,
+  status      TINYINT      NOT NULL DEFAULT 1,            -- 1 发布 / 0 下架
+  created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME     NULL DEFAULT NULL,
+  INDEX idx_announcements_status (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 系统消息（管理员发布，会员收件箱）
+CREATE TABLE IF NOT EXISTS system_messages (
+  id          BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  title       VARCHAR(128) NOT NULL,
+  content     TEXT,
+  status      TINYINT      NOT NULL DEFAULT 1,            -- 1 发布 / 0 下架
+  created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME     NULL DEFAULT NULL,
+  INDEX idx_messages_status (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 会员已读标记
+CREATE TABLE IF NOT EXISTS message_reads (
+  id          BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id     BIGINT       NOT NULL,
+  message_id  BIGINT       NOT NULL,
+  created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_message_read (user_id, message_id),
+  INDEX idx_message_reads_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 会员留言反馈
+CREATE TABLE IF NOT EXISTS feedbacks (
+  id          BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id     BIGINT       NOT NULL,
+  user_no     VARCHAR(20)  NOT NULL,
+  phone       VARCHAR(20)  NOT NULL,
+  content     TEXT         NOT NULL,
+  reply       TEXT,
+  status      TINYINT      NOT NULL DEFAULT 0,            -- 0 待处理 / 1 已回复
+  created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  replied_at  DATETIME     NULL DEFAULT NULL,
+  INDEX idx_feedbacks_user (user_id),
+  INDEX idx_feedbacks_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 店铺申请
+CREATE TABLE IF NOT EXISTS shop_applications (
+  id          BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id     BIGINT       NOT NULL,
+  user_no     VARCHAR(20)  NOT NULL,
+  real_name   VARCHAR(64),
+  phone       VARCHAR(20)  NOT NULL,
+  shop_name   VARCHAR(128) NOT NULL,
+  category    VARCHAR(64),
+  reason      TEXT,
+  status      TINYINT      NOT NULL DEFAULT 0,            -- 0 待审 / 1 通过 / 2 驳回
+  remark      VARCHAR(256),
+  created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  reviewed_at DATETIME     NULL DEFAULT NULL,
+  INDEX idx_shop_apps_user (user_id),
+  INDEX idx_shop_apps_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 商城商品
+CREATE TABLE IF NOT EXISTS products (
+  id          BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name        VARCHAR(128) NOT NULL,
+  description TEXT,
+  image_url   TEXT,
+  price       DECIMAL(18,2) NOT NULL DEFAULT 0,
+  stock       INT          NOT NULL DEFAULT 0,
+  status      TINYINT      NOT NULL DEFAULT 1,            -- 1 上架 / 0 下架
+  created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME     NULL DEFAULT NULL,
+  INDEX idx_products_status (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 购物车
+CREATE TABLE IF NOT EXISTS cart_items (
+  id          BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id     BIGINT       NOT NULL,
+  product_id  BIGINT       NOT NULL,
+  quantity    INT          NOT NULL DEFAULT 1,
+  created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME     NULL DEFAULT NULL,
+  UNIQUE KEY uk_cart_user_product (user_id, product_id),
+  INDEX idx_cart_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 订单
+CREATE TABLE IF NOT EXISTS orders (
+  id           BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  order_no     VARCHAR(40)  NOT NULL UNIQUE,
+  user_id      BIGINT       NOT NULL,
+  user_no      VARCHAR(20)  NOT NULL,
+  total_amount DECIMAL(18,2) NOT NULL,
+  status       TINYINT      NOT NULL DEFAULT 0,           -- 0 待付款 / 1 已付款 / 2 已发货 / 3 完成 / 4 取消
+  remark       VARCHAR(256),
+  created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at   DATETIME     NULL DEFAULT NULL,
+  INDEX idx_orders_user (user_id),
+  INDEX idx_orders_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 订单明细
+CREATE TABLE IF NOT EXISTS order_items (
+  id           BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  order_id     BIGINT       NOT NULL,
+  product_id   BIGINT       NOT NULL,
+  product_name VARCHAR(128) NOT NULL,
+  price        DECIMAL(18,2) NOT NULL,
+  quantity     INT          NOT NULL,
+  INDEX idx_order_items_order (order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS admin_logs (
   id         BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
   admin_id   BIGINT       NOT NULL,

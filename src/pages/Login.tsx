@@ -21,7 +21,7 @@ export default function Login() {
       const res = await api.login({ phone, password })
       login(res.token, res.user as User)
       toast.success('登录成功')
-      navigate((res.user as User).role === 'admin' ? '/admin' : '/profile')
+      navigate((res.user as User).role === 'admin' ? '/admin' : '/home')
     } catch (err) {
       toast.error((err as Error).message)
     } finally {
