@@ -31,6 +31,16 @@ export interface RechargeSettings {
   qrCode: string
 }
 
+export interface AssetLog {
+  id: number
+  asset_type: 'wallet' | 'shared_quota' | 'points' | 'voucher'
+  direction: number
+  amount: string
+  balance_after: string
+  remark: string | null
+  created_at: string
+}
+
 export interface TransferRecord {
   id: number
   from_user_id: number

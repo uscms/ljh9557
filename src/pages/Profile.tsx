@@ -97,9 +97,9 @@ export default function Profile() {
     else toast.error('复制失败，请长按手动复制')
   }
 
-  const assets: [string, string][] = [
-    ['钱包', user.wallet], ['共享额度', user.shared_quota],
-    ['积分', user.points], ['抵用券', user.voucher],
+  const assets: [string, string, string][] = [
+    ['钱包', user.wallet, 'wallet'], ['共享额度', user.shared_quota, 'shared_quota'],
+    ['积分', user.points, 'points'], ['抵用券', user.voucher, 'voucher'],
   ]
 
   return (
@@ -126,7 +126,7 @@ export default function Profile() {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          {assets.map(([label, value]) => (
+          {assets.map(([label, value, key]) => (
             <div key={label} className="card">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs text-slate-500">{label}</p>
@@ -150,6 +150,15 @@ export default function Profile() {
                 )}
               </div>
               <p className="mt-1 text-xl font-bold text-slate-900">¥{Number(value).toFixed(2)}</p>
+              <div className="mt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/asset-logs?type=${key}`)}
+                  className="text-xs font-medium text-brand-600"
+                >
+                  明细
+                </button>
+              </div>
             </div>
           ))}
         </div>

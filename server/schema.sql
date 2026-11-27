@@ -66,6 +66,20 @@ CREATE TABLE IF NOT EXISTS transfers (
   INDEX idx_transfer_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 会员资产收支明细（钱包 / 共享额度 / 积分 / 抵用券）
+CREATE TABLE IF NOT EXISTS asset_logs (
+  id            BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id       BIGINT       NOT NULL,
+  user_no       VARCHAR(20)  NOT NULL,
+  asset_type    VARCHAR(20)  NOT NULL,                  -- wallet / shared_quota / points / voucher
+  direction     TINYINT      NOT NULL,                  -- 1 收入 / 0 支出
+  amount        DECIMAL(18,2) NOT NULL,
+  balance_after DECIMAL(18,2) NOT NULL,
+  remark        VARCHAR(128),
+  created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_asset_logs_user_type (user_id, asset_type, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS admin_logs (
   id         BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
   admin_id   BIGINT       NOT NULL,

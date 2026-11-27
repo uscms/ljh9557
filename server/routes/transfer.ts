@@ -48,10 +48,10 @@ transferRouter.post('/', async (req, res) => {
     }
 
     const [targetRows] = await conn.query(
-      'SELECT id, user_no, status FROM users WHERE phone = ? OR user_no = ? FOR UPDATE',
+      'SELECT id, user_no, status, wallet, points FROM users WHERE phone = ? OR user_no = ? FOR UPDATE',
       [target, target],
     )
-    const to = (targetRows as { id: number; user_no: string; status: number }[])[0]
+    const to = (targetRows as { id: number; user_no: string; status: number; wallet: string; points: string }[])[0]
     if (!to) { await conn.rollback(); return res.status(404).json({ message: '目标账号不存在' }) }
     if (to.id === from.id) { await conn.rollback(); return res.status(400).json({ message: '不能转账给自己' }) }
     if (to.status === 0) { await conn.rollback(); return res.status(403).json({ message: '目标账号已禁用' }) }
@@ -73,9 +73,20 @@ transferRouter.post('/', async (req, res) => {
        VALUES (?, ?, ?, ?, ?, ?)`,
       [from.id, from.user_no, to.id, to.user_no, type, amount],
     )
+    const balance = Number(from[column]) - amount
+    const targetBalance = Number(to[column]) + amount
+    await conn.query(
+      `INSERT INTO asset_logs (user_id, user_no, asset_type, direction, amount, balance_after, remark)
+       VALUES (?, ?, ?, 0, ?, ?, ?)`,
+      [from.id, from.user_no, type, amount, balance.toFixed(2), `转账给 ${to.user_no}`],
+    )
+    await conn.query(
+      `INSERT INTO asset_logs (user_id, user_no, asset_type, direction, amount, balance_after, remark)
+       VALUES (?, ?, ?, 1, ?, ?, ?)`,
+      [to.id, to.user_no, type, amount, targetBalance.toFixed(2), `收到 ${from.user_no} 转账`],
+    )
     await conn.commit()
 
-    const balance = Number(from[column]) - amount
     return res.json({ message: '转账成功，已实时到账', balance: balance.toFixed(2) })
   } catch (err) {
     await conn.rollback()

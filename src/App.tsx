@@ -5,6 +5,7 @@ import Register from './pages/Register'
 import Profile from './pages/Profile'
 import Recharge from './pages/Recharge'
 import Transfer from './pages/Transfer'
+import AssetLogs from './pages/AssetLogs'
 import Admin from './pages/Admin'
 
 export default function App() {
@@ -29,6 +30,7 @@ export default function App() {
       <Route path="/profile" element={<Profile />} />
       <Route path="/recharge" element={<Recharge />} />
       <Route path="/transfer" element={<Transfer />} />
+      <Route path="/asset-logs" element={<AssetLogs />} />
       <Route path="/admin" element={user.role === 'admin' ? <Admin /> : <Navigate to="/profile" replace />} />
       <Route path="*" element={<Navigate to={user.role === 'admin' ? '/admin' : '/profile'} replace />} />
     </Routes>

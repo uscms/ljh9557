@@ -22,6 +22,34 @@ userRouter.get('/me', async (req, res) => {
   return res.json(publicUser(list[0]))
 })
 
+// 会员资产收支明细
+userRouter.get('/asset-logs', async (req, res) => {
+  const type = String(req.query.type || 'wallet')
+  if (!['wallet', 'shared_quota', 'points', 'voucher'].includes(type)) {
+    return res.status(400).json({ message: '无效的资产类型' })
+  }
+  const page = Math.max(1, Number(req.query.page) || 1)
+  const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 20))
+
+  try {
+    const [countRows] = await pool.query(
+      'SELECT COUNT(*) AS total FROM asset_logs WHERE user_id = ? AND asset_type = ?',
+      [req.user!.id, type],
+    )
+    const [rows] = await pool.query(
+      `SELECT id, asset_type, direction, amount, balance_after, remark, created_at
+       FROM asset_logs WHERE user_id = ? AND asset_type = ?
+       ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
+      [req.user!.id, type, pageSize, (page - 1) * pageSize],
+    )
+    const total = Number((countRows as { total: number }[])[0].total)
+    return res.json({ total, page, pageSize, logs: rows })
+  } catch (err) {
+    console.error('[asset logs]', err)
+    return res.status(500).json({ message: '加载失败' })
+  }
+})
+
 const profileSchema = z.object({
   phone: z.string().regex(/^1\d{10}$/, '手机号格式不正确'),
   province: z.string().trim().min(1, '请填写省份'),

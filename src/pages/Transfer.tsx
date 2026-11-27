@@ -40,17 +40,17 @@ export default function Transfer() {
       <div className="space-y-4">
         <div className="card space-y-3">
           <div>
-            <p className="text-xs text-slate-500">会员编号（固定不可改）</p>
+            <p className="text-xs text-slate-500">会员编号</p>
             <p className="mt-1 text-lg font-bold text-brand-600">{user.user_no}</p>
           </div>
           <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
             <div>
-              <p className="text-xs text-slate-500">当前积分（不可改）</p>
-              <p className="mt-1 text-xl font-bold text-slate-900">{Number(user.points).toFixed(2)}</p>
+              <p className="text-xs text-slate-500">当前钱包</p>
+              <p className="mt-1 text-xl font-bold text-slate-900">¥{Number(user.wallet).toFixed(2)}</p>
             </div>
             <div>
-              <p className="text-xs text-slate-500">当前钱包（不可改）</p>
-              <p className="mt-1 text-xl font-bold text-slate-900">¥{Number(user.wallet).toFixed(2)}</p>
+              <p className="text-xs text-slate-500">当前积分</p>
+              <p className="mt-1 text-xl font-bold text-slate-900">{Number(user.points).toFixed(2)}</p>
             </div>
           </div>
         </div>

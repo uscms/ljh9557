@@ -80,8 +80,31 @@ adminRouter.patch('/users/:id', async (req, res) => {
   if (!fields.length) return res.status(400).json({ message: '没有要修改的字段' })
 
   try {
+    const [oldRows] = await pool.query(
+      'SELECT user_no, wallet, shared_quota, points, voucher FROM users WHERE id = ?',
+      [targetId],
+    )
+    const old = (oldRows as Record<string, unknown>[])[0]
     values.push(targetId)
     await pool.query(`UPDATE users SET ${fields.join(',')}, updated_at=NOW() WHERE id=?`, values)
+    if (old) {
+      const assetColumns: [keyof typeof d, string, string][] = [
+        ['wallet', 'wallet', '钱包'],
+        ['sharedQuota', 'shared_quota', '共享额度'],
+        ['points', 'points', '积分'],
+        ['voucher', 'voucher', '抵用券'],
+      ]
+      for (const [key, column, label] of assetColumns) {
+        const next = d[key]
+        if (typeof next !== 'number' || Number(old[column]) === next) continue
+        await pool.query(
+          `INSERT INTO asset_logs (user_id, user_no, asset_type, direction, amount, balance_after, remark)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [targetId, old.user_no, column, next > Number(old[column]) ? 1 : 0,
+            Math.abs(next - Number(old[column])).toFixed(2), next.toFixed(2), `管理员调整${label}`],
+        )
+      }
+    }
     const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [targetId])
     const list = rows as Record<string, unknown>[]
     if (!list.length) return res.status(404).json({ message: '用户不存在' })
