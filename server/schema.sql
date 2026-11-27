@@ -20,8 +20,8 @@ CREATE TABLE IF NOT EXISTS users (
   voucher        DECIMAL(18,2) NOT NULL DEFAULT 0,      -- 抵用券
   role           VARCHAR(10)  NOT NULL DEFAULT 'user',  -- user / admin
   status         TINYINT      NOT NULL DEFAULT 1,       -- 1 正常 / 0 禁用
-  created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at     DATETIME     NULL DEFAULT NULL,
   INDEX idx_users_inviter_no (inviter_no),
   INDEX idx_users_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -32,6 +32,6 @@ CREATE TABLE IF NOT EXISTS admin_logs (
   target_id  BIGINT,
   action     VARCHAR(64)  NOT NULL,
   detail     TEXT,
-  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_admin_logs_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
