@@ -126,6 +126,28 @@ export default function Profile() {
     }
   }
 
+  const copy = async (text: string, label: string) => {
+    if (!text) { toast.error(`暂无${label}`); return }
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text)
+      } else {
+        const input = document.createElement('textarea')
+        input.value = text
+        input.style.position = 'fixed'
+        input.style.opacity = '0'
+        document.body.appendChild(input)
+        input.select()
+        const ok = document.execCommand('copy')
+        document.body.removeChild(input)
+        if (!ok) throw new Error('copy failed')
+      }
+      toast.success(`${label}已复制`)
+    } catch {
+      toast.error('复制失败，请长按手动复制')
+    }
+  }
+
   const assets: [string, string][] = [
     ['钱包', user.wallet], ['共享额度', user.shared_quota],
     ['积分', user.points], ['抵用券', user.voucher],
@@ -135,9 +157,23 @@ export default function Profile() {
     <Layout title="我的资料">
       <div className="space-y-4">
         <div className="card">
-          <p className="mb-3 text-xs text-slate-500">会员编号（邀请人编号）</p>
-          <p className="text-xl font-bold tracking-wide text-brand-600">{user.user_no}</p>
-          <p className="mt-1 text-xs text-slate-400">注册于 {new Date(user.created_at).toLocaleString('zh-CN')}</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="min-w-0">
+              <p className="text-xs text-slate-500">会员编号</p>
+              <div className="mt-1 flex items-center gap-2">
+                <p className="break-all text-xs font-bold text-brand-600 sm:text-sm">{user.user_no}</p>
+                <button type="button" className="shrink-0 rounded-lg border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[11px] font-medium text-brand-700 sm:px-2 sm:py-1 sm:text-xs" onClick={() => copy(user.user_no, '会员编号')}>复制</button>
+              </div>
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs text-slate-500">邀请人编号</p>
+              <div className="mt-1 flex items-center gap-2">
+                <p className="break-all text-xs font-bold text-slate-800 sm:text-sm">{user.inviter_no || '—'}</p>
+                <button type="button" className="shrink-0 rounded-lg border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[11px] font-medium text-brand-700 sm:px-2 sm:py-1 sm:text-xs" onClick={() => copy(user.inviter_no || '', '邀请人编号')}>复制</button>
+              </div>
+            </div>
+          </div>
+          <p className="mt-2 text-xs text-slate-400">注册于 {new Date(user.created_at).toLocaleString('zh-CN')}</p>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
