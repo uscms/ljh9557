@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import { Layout } from '../components/Layout'
+import { RegionSelect, type RegionValue } from '../components/RegionSelect'
 import type { User } from '../lib/types'
 
 export default function Register() {
@@ -18,8 +19,14 @@ export default function Register() {
   const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [key]: e.target.value })
 
+  const setRegion = (v: RegionValue) => setForm(f => ({ ...f, ...v }))
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    if (!form.province || !form.city || !form.county) {
+      setError('请选择省 / 市 / 县')
+      return
+    }
     setError('')
     setBusy(true)
     try {
@@ -56,11 +63,10 @@ export default function Register() {
           </div>
           <div>
             <label className="label">省 / 市 / 县</label>
-            <div className="grid grid-cols-3 gap-2">
-              <input className="field px-2" value={form.province} onChange={set('province')} placeholder="省" />
-              <input className="field px-2" value={form.city} onChange={set('city')} placeholder="市" />
-              <input className="field px-2" value={form.county} onChange={set('county')} placeholder="县/区" />
-            </div>
+            <RegionSelect
+              value={{ province: form.province, city: form.city, county: form.county }}
+              onChange={setRegion}
+            />
           </div>
         </div>
         {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}

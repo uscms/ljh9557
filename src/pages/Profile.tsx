@@ -1,13 +1,47 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import { Layout } from '../components/Layout'
+import { RegionSelect, type RegionValue } from '../components/RegionSelect'
+import { banks, splitBank } from '../lib/banks'
+
+/** 大图缩放后再存，避免 base64 过大；小图原样保留以保证二维码可识别。 */
+function readQrImage(file: File): Promise<string> {
+  if (!file.type.startsWith('image/')) return Promise.reject(new Error('请选择图片文件'))
+  if (file.size > 5 * 1024 * 1024) return Promise.reject(new Error('图片不能超过 5MB'))
+  if (file.size <= 500 * 1024) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = () => reject(new Error('读取图片失败'))
+      reader.readAsDataURL(file)
+    })
+  }
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      const scale = Math.min(1, 1000 / Math.max(img.width, img.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(img.width * scale))
+      canvas.height = Math.max(1, Math.round(img.height * scale))
+      const ctx = canvas.getContext('2d')
+      if (!ctx) { URL.revokeObjectURL(url); reject(new Error('图片处理失败')); return }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      URL.revokeObjectURL(url)
+      resolve(canvas.toDataURL('image/png'))
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('图片读取失败')) }
+    img.src = url
+  })
+}
 
 export default function Profile() {
   const { user, refresh } = useAuth()
+  const fileRef = useRef<HTMLInputElement>(null)
   const [form, setForm] = useState({
     phone: '', province: '', city: '', county: '',
-    bankName: '', realName: '', bankAccount: '', qrCodeUrl: '', secondaryPassword: '',
+    bank: '', branch: '', realName: '', bankAccount: '', qrCodeUrl: '', secondaryPassword: '',
   })
   const [pwd, setPwd] = useState({ oldPassword: '', newPassword: '', secondaryPassword: '' })
   const [message, setMessage] = useState('')
@@ -16,24 +50,50 @@ export default function Profile() {
 
   useEffect(() => {
     if (!user) return
+    const { bank, branch } = splitBank(user.bank_name || '')
     setForm({
       phone: user.phone,
       province: user.province || '', city: user.city || '', county: user.county || '',
-      bankName: user.bank_name || '', realName: user.real_name || '',
-      bankAccount: user.bank_account || '', qrCodeUrl: user.qr_code_url || '', secondaryPassword: '',
+      bank, branch, realName: user.real_name || '', bankAccount: user.bank_account || '',
+      qrCodeUrl: user.qr_code_url || '', secondaryPassword: '',
     })
   }, [user])
 
   if (!user) return null
 
-  const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement>) =>
-    setForm({ ...form, [key]: e.target.value })
+  const set = (key: keyof typeof form) => (e: { target: { value: string } }) =>
+    setForm(f => ({ ...f, [key]: e.target.value }))
+
+  const setRegion = (v: RegionValue) => setForm(f => ({ ...f, ...v }))
+
+  const onQrFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setError('')
+    try {
+      const dataUrl = await readQrImage(file)
+      setForm(f => ({ ...f, qrCodeUrl: dataUrl }))
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      e.target.value = ''
+    }
+  }
 
   const submitProfile = async (e: FormEvent) => {
     e.preventDefault()
     setError(''); setMessage(''); setBusy(true)
     try {
-      await api.updateProfile(form)
+      await api.updateProfile({
+        phone: form.phone,
+        province: form.province, city: form.city, county: form.county,
+        bankName: form.bank === '__other__'
+          ? form.branch
+          : form.bank ? (form.branch ? `${form.bank} ${form.branch}` : form.bank) : '',
+        realName: form.realName, bankAccount: form.bankAccount,
+        qrCodeUrl: form.qrCodeUrl,
+        secondaryPassword: form.secondaryPassword,
+      })
       await refresh()
       setMessage('资料已保存')
       setForm(f => ({ ...f, secondaryPassword: '' }))
@@ -92,16 +152,35 @@ export default function Profile() {
           </div>
           <div>
             <label className="label">省 / 市 / 县</label>
-            <div className="grid grid-cols-3 gap-2">
-              <input className="field px-2" value={form.province} onChange={set('province')} placeholder="省" />
-              <input className="field px-2" value={form.city} onChange={set('city')} placeholder="市" />
-              <input className="field px-2" value={form.county} onChange={set('county')} placeholder="县/区" />
-            </div>
+            <RegionSelect
+              value={{ province: form.province, city: form.city, county: form.county }}
+              onChange={setRegion}
+            />
           </div>
           <p className="pt-2 font-semibold text-slate-700">收款资料</p>
           <div>
             <label className="label">开户行</label>
-            <input className="field" value={form.bankName} onChange={set('bankName')} placeholder="如：工商银行 XX 支行" />
+            <select className="field" value={form.bank} onChange={set('bank')}>
+              <option value="">请选择银行</option>
+              {banks.map(b => <option key={b} value={b}>{b}</option>)}
+              <option value="__other__">其他（手填）</option>
+            </select>
+            {form.bank === '__other__' && (
+              <input
+                className="field mt-2"
+                value={form.branch}
+                onChange={set('branch')}
+                placeholder="请输入开户行名称"
+              />
+            )}
+            {form.bank && form.bank !== '__other__' && (
+              <input
+                className="field mt-2"
+                value={form.branch}
+                onChange={set('branch')}
+                placeholder="支行名称（选填）"
+              />
+            )}
           </div>
           <div>
             <label className="label">姓名</label>
@@ -112,10 +191,22 @@ export default function Profile() {
             <input className="field" value={form.bankAccount} onChange={set('bankAccount')} />
           </div>
           <div>
-            <label className="label">收款码（图片地址）</label>
-            <input className="field" value={form.qrCodeUrl} onChange={set('qrCodeUrl')} placeholder="https://… 或 data:image/…" />
-            {form.qrCodeUrl && (
-              <img src={form.qrCodeUrl} alt="收款码预览" className="mt-2 h-32 w-32 rounded-lg border border-slate-200 object-contain" />
+            <label className="label">收款码图片</label>
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onQrFile} />
+            <div className="flex gap-2">
+              <button type="button" className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm font-medium text-brand-700" onClick={() => fileRef.current?.click()}>
+                {form.qrCodeUrl ? '更换图片' : '上传图片'}
+              </button>
+              {form.qrCodeUrl && (
+                <button type="button" className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-600" onClick={() => setForm(f => ({ ...f, qrCodeUrl: '' }))}>
+                  删除
+                </button>
+              )}
+            </div>
+            {form.qrCodeUrl ? (
+              <img src={form.qrCodeUrl} alt="收款码预览" className="mt-3 h-40 w-40 rounded-lg border border-slate-200 object-contain" />
+            ) : (
+              <p className="mt-2 text-xs text-slate-400">支持 JPG / PNG，最大 5MB</p>
             )}
           </div>
           <div>

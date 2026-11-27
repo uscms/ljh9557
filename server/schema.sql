@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
   bank_name      VARCHAR(128),                          -- 开户行
   real_name      VARCHAR(64),                           -- 姓名
   bank_account   VARCHAR(64),                           -- 账号
-  qr_code_url    TEXT,                                  -- 收款码（图片地址/base64）
+  qr_code_url    MEDIUMTEXT,                            -- 收款码（图片 base64，最大 16MB）
   wallet         DECIMAL(18,2) NOT NULL DEFAULT 0,      -- 钱包
   shared_quota   DECIMAL(18,2) NOT NULL DEFAULT 0,      -- 共享额度
   points         DECIMAL(18,2) NOT NULL DEFAULT 0,      -- 积分

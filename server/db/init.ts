@@ -11,6 +11,17 @@ async function main() {
   await pool.query(schema)
   console.log('[db] 表结构已就绪')
 
+  // 旧库升级：收款码从 TEXT(64KB) 扩到 MEDIUMTEXT(16MB)，幂等执行
+  const [cols] = await pool.query(
+    `SELECT DATA_TYPE FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'qr_code_url'`,
+  )
+  const col = (cols as { DATA_TYPE: string }[])[0]
+  if (col && col.DATA_TYPE.toLowerCase() !== 'mediumtext') {
+    await pool.query('ALTER TABLE users MODIFY COLUMN qr_code_url MEDIUMTEXT')
+    console.log('[db] qr_code_url 已升级为 MEDIUMTEXT')
+  }
+
   const adminPhone = process.env.ADMIN_PHONE || '13800000000'
   const adminPassword = process.env.ADMIN_PASSWORD || 'admin123456'
   const [exists] = await pool.query('SELECT id FROM users WHERE phone = ?', [adminPhone])
