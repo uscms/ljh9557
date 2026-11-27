@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
 import { Layout } from '../components/Layout'
 import { RegionSelect, type RegionValue } from '../components/RegionSelect'
 import type { User } from '../lib/types'
@@ -11,9 +12,9 @@ export default function Register() {
     phone: '', password: '', secondaryPassword: '', inviterNo: '',
     province: '', city: '', county: '',
   })
-  const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const { login } = useAuth()
+  const toast = useToast()
   const navigate = useNavigate()
 
   const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement>) =>
@@ -24,17 +25,17 @@ export default function Register() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!form.province || !form.city || !form.county) {
-      setError('请选择省 / 市 / 县')
+      toast.error('请选择省 / 市 / 县')
       return
     }
-    setError('')
     setBusy(true)
     try {
       const res = await api.register(form)
       login(res.token, res.user as User)
+      toast.success('注册成功')
       navigate('/profile')
     } catch (err) {
-      setError((err as Error).message)
+      toast.error((err as Error).message)
     } finally {
       setBusy(false)
     }
@@ -69,7 +70,6 @@ export default function Register() {
             />
           </div>
         </div>
-        {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}
         <button className="btn-primary" disabled={busy}>{busy ? '注册中…' : '提交注册'}</button>
         <p className="text-center text-sm text-slate-500">
           已有账号？<Link to="/login" className="font-medium text-brand-600">返回登录</Link>

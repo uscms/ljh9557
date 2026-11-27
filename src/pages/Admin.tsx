@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { Layout } from '../components/Layout'
+import { useToast } from '../context/ToastContext'
 import type { User } from '../lib/types'
 
 export default function Admin() {
@@ -12,8 +13,7 @@ export default function Admin() {
   const [form, setForm] = useState<Record<string, string>>({})
   const [resetTarget, setResetTarget] = useState<User | null>(null)
   const [resetPwd, setResetPwd] = useState('')
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
+  const toast = useToast()
 
   const load = useCallback(async () => {
     try {
@@ -21,9 +21,9 @@ export default function Admin() {
       setUsers(res.users as User[])
       setTotal(res.total)
     } catch (err) {
-      setError((err as Error).message)
+      toast.error((err as Error).message)
     }
-  }, [q, page])
+  }, [q, page, toast])
 
   useEffect(() => { load() }, [load])
 
@@ -35,13 +35,11 @@ export default function Admin() {
       qrCodeUrl: u.qr_code_url || '', wallet: u.wallet, sharedQuota: u.shared_quota,
       points: u.points, voucher: u.voucher, status: String(u.status),
     })
-    setMessage(''); setError('')
   }
 
   const saveEdit = async (e: FormEvent) => {
     e.preventDefault()
     if (!editing) return
-    setMessage(''); setError('')
     try {
       await api.adminUpdate(editing.id, {
         phone: form.phone, province: form.province, city: form.city, county: form.county,
@@ -50,24 +48,23 @@ export default function Admin() {
         wallet: Number(form.wallet), sharedQuota: Number(form.sharedQuota),
         points: Number(form.points), voucher: Number(form.voucher), status: Number(form.status),
       })
-      setMessage('已保存')
+      toast.success('已保存')
       setEditing(null)
       await load()
     } catch (err) {
-      setError((err as Error).message)
+      toast.error((err as Error).message)
     }
   }
 
   const doReset = async (e: FormEvent) => {
     e.preventDefault()
     if (!resetTarget) return
-    setMessage(''); setError('')
     try {
       await api.adminResetPassword(resetTarget.id, { password: resetPwd, kind: 'primary' })
-      setMessage('密码已重置')
       setResetTarget(null); setResetPwd('')
+      toast.success('密码已重置')
     } catch (err) {
-      setError((err as Error).message)
+      toast.error((err as Error).message)
     }
   }
 
@@ -83,9 +80,6 @@ export default function Admin() {
           />
           <p className="mt-2 text-xs text-slate-400">共 {total} 位用户</p>
         </div>
-
-        {message && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-700">{message}</p>}
-        {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}
 
         {users.map(u => (
           <div key={u.id} className="card space-y-2">

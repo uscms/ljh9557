@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
 import { Layout } from '../components/Layout'
 import { RegionSelect, type RegionValue } from '../components/RegionSelect'
 import { banks, splitBank } from '../lib/banks'
@@ -44,9 +45,8 @@ export default function Profile() {
     bank: '', branch: '', realName: '', bankAccount: '', qrCodeUrl: '', secondaryPassword: '',
   })
   const [pwd, setPwd] = useState({ oldPassword: '', newPassword: '', secondaryPassword: '' })
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const toast = useToast()
 
   useEffect(() => {
     if (!user) return
@@ -69,12 +69,11 @@ export default function Profile() {
   const onQrFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    setError('')
     try {
       const dataUrl = await readQrImage(file)
       setForm(f => ({ ...f, qrCodeUrl: dataUrl }))
     } catch (err) {
-      setError((err as Error).message)
+      toast.error((err as Error).message)
     } finally {
       e.target.value = ''
     }
@@ -82,7 +81,7 @@ export default function Profile() {
 
   const submitProfile = async (e: FormEvent) => {
     e.preventDefault()
-    setError(''); setMessage(''); setBusy(true)
+    setBusy(true)
     try {
       await api.updateProfile({
         phone: form.phone,
@@ -95,10 +94,10 @@ export default function Profile() {
         secondaryPassword: form.secondaryPassword,
       })
       await refresh()
-      setMessage('资料已保存')
       setForm(f => ({ ...f, secondaryPassword: '' }))
+      toast.success('资料已保存')
     } catch (err) {
-      setError((err as Error).message)
+      toast.error((err as Error).message)
     } finally {
       setBusy(false)
     }
@@ -106,13 +105,13 @@ export default function Profile() {
 
   const submitPassword = async (e: FormEvent) => {
     e.preventDefault()
-    setError(''); setMessage(''); setBusy(true)
+    setBusy(true)
     try {
       const res = await api.changePassword(pwd)
-      setMessage(res.message)
       setPwd({ oldPassword: '', newPassword: '', secondaryPassword: '' })
+      toast.success(res.message)
     } catch (err) {
-      setError((err as Error).message)
+      toast.error((err as Error).message)
     } finally {
       setBusy(false)
     }
@@ -140,9 +139,6 @@ export default function Profile() {
             </div>
           ))}
         </div>
-
-        {message && <p className="rounded-xl bg-green-50 p-3 text-sm text-green-700">{message}</p>}
-        {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</p>}
 
         <form onSubmit={submitProfile} className="card space-y-4">
           <p className="font-semibold text-slate-700">基础资料</p>

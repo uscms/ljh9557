@@ -26,3 +26,11 @@ body {
     @apply rounded-2xl bg-white p-4 shadow-sm;
   }
 }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.toast-in {
+  animation: toast-in 0.18s ease-out;
+}
