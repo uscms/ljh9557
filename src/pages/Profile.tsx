@@ -2,7 +2,6 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import { Layout } from '../components/Layout'
-import type { User } from '../lib/types'
 
 export default function Profile() {
   const { user, refresh } = useAuth()
