@@ -1,0 +1,32 @@
+const API_BASE = '/api'
+
+function getToken() {
+  return localStorage.getItem('token')
+}
+
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = getToken()
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.message || '请求失败')
+  return data as T
+}
+
+export const api = {
+  register: (body: unknown) => request<{ token: string; user: unknown }>('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+  login: (body: unknown) => request<{ token: string; user: unknown }>('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  me: () => request<unknown>('/user/me'),
+  updateProfile: (body: unknown) => request<unknown>('/user/me', { method: 'PATCH', body: JSON.stringify(body) }),
+  changePassword: (body: unknown) => request<{ message: string }>('/user/me/password', { method: 'PATCH', body: JSON.stringify(body) }),
+  adminUsers: (q: string, page: number) => request<{ total: number; users: unknown[] }>(`/admin/users?q=${encodeURIComponent(q)}&page=${page}`),
+  adminUpdate: (id: number, body: unknown) => request<unknown>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  adminResetPassword: (id: number, body: unknown) => request<{ message: string }>(`/admin/users/${id}/reset-password`, { method: 'POST', body: JSON.stringify(body) }),
+  adminLogs: () => request<unknown[]>('/admin/logs'),
+}

@@ -1,0 +1,62 @@
+# 游戏注册用户管理系统
+
+移动端优先的会员管理应用。React 18 + TypeScript + Vite + TailwindCSS 前端，Node.js + Express + PostgreSQL 18 后端。
+
+## 功能
+
+- 注册：手机号、一级密码、二级密码、注册验证码（邀请人编号）、省 / 市 / 县
+- 登录：手机号 + 一级密码，JWT 鉴权，7 天有效
+- 会员资料：登录后查看自己的会员编号与钱包 / 共享额度 / 积分 / 抵用券
+- 资料修改：手机号、省市区、开户行、姓名、账号、收款码（需二级密码验证）
+- 一级密码修改（需原密码 + 二级密码）
+- 管理后台：用户搜索分页、编辑全部资料及数值字段、禁用账号、重置一级密码、操作日志
+
+## 本地启动
+
+[公司机 2026-11-27] 环境：Node 22，PostgreSQL 18。
+
+```bash
+# 1. 安装依赖（请自行执行）
+npm install
+
+# 2. 配置环境变量
+cp .env.example .env
+# 编辑 .env：填写 DATABASE_URL / JWT_SECRET / 管理员账号
+
+# 3. 初始化数据库（建表 + 创建初始管理员）
+npm run db:init
+
+# 4. 启动前端（5174 起，端口占用自动顺延）+ 后端（3001）
+npm run dev
+```
+
+访问 http://localhost:5174 。初始管理员账号为 `.env` 中的 `ADMIN_PHONE` / `ADMIN_PASSWORD`，登录后进入「管理」页。
+
+## 常用命令
+
+| 命令 | 说明 |
+| --- | --- |
+| `npm run dev` | 同时启动前后端 |
+| `npm run dev:web` | 仅前端 |
+| `npm run dev:api` | 仅后端 |
+| `npm run typecheck` | 前后端 TypeScript 检查 |
+| `npm run build` | 生产构建 |
+| `npm run db:init` | 建表并创建初始管理员（幂等） |
+
+## 数据库说明
+
+`server/schema.sql` 定义 `users` 与 `admin_logs` 两张表。四个金额字段使用 `NUMERIC(18,2)`，避免浮点误差。所有密码使用 bcrypt 哈希存储，明文不会落库。
+
+## 接口一览
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/auth/register` | 注册 |
+| POST | `/api/auth/login` | 登录 |
+| GET | `/api/user/me` | 当前用户 |
+| PATCH | `/api/user/me` | 修改资料（需二级密码） |
+| PATCH | `/api/user/me/password` | 修改一级密码 |
+| GET | `/api/admin/users` | 用户列表（搜索/分页） |
+| PATCH | `/api/admin/users/:id` | 管理员修改用户 |
+| POST | `/api/admin/users/:id/reset-password` | 重置密码 |
+| GET | `/api/admin/logs` | 操作日志 |
