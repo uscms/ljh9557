@@ -20,18 +20,19 @@ adminRouter.get('/users', async (req, res) => {
   const like = `%${q}%`
 
   try {
-    const count = await pool.query(
-      `SELECT COUNT(*)::int AS total FROM users
-       WHERE $1 = '' OR phone LIKE $2 OR user_no LIKE $2 OR real_name LIKE $2`,
-      [q, like],
+    const [countRows] = await pool.query(
+      `SELECT COUNT(*) AS total FROM users
+       WHERE ? = '' OR phone LIKE ? OR user_no LIKE ? OR real_name LIKE ?`,
+      [q, like, like, like],
     )
-    const { rows } = await pool.query(
+    const [rows] = await pool.query(
       `SELECT * FROM users
-       WHERE $1 = '' OR phone LIKE $2 OR user_no LIKE $2 OR real_name LIKE $2
-       ORDER BY created_at DESC LIMIT $3 OFFSET $4`,
-      [q, like, pageSize, (page - 1) * pageSize],
+       WHERE ? = '' OR phone LIKE ? OR user_no LIKE ? OR real_name LIKE ?
+       ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+      [q, like, like, like, pageSize, (page - 1) * pageSize],
     )
-    return res.json({ total: count.rows[0].total, page, pageSize, users: rows.map(publicUser) })
+    const total = Number((countRows as { total: number }[])[0].total)
+    return res.json({ total, page, pageSize, users: (rows as Record<string, unknown>[]).map(publicUser) })
   } catch (err) {
     console.error('[admin list]', err)
     return res.status(500).json({ message: '加载失败' })
@@ -73,23 +74,22 @@ adminRouter.patch('/users/:id', async (req, res) => {
   for (const [key, column] of Object.entries(map)) {
     if (d[key as keyof typeof d] !== undefined) {
       values.push(d[key as keyof typeof d])
-      fields.push(`${column}=$${values.length}`)
+      fields.push(`${column}=?`)
     }
   }
   if (!fields.length) return res.status(400).json({ message: '没有要修改的字段' })
 
   try {
     values.push(targetId)
-    const { rows } = await pool.query(
-      `UPDATE users SET ${fields.join(',')}, updated_at=NOW() WHERE id=$${values.length} RETURNING *`,
-      values,
-    )
-    if (!rows.length) return res.status(404).json({ message: '用户不存在' })
+    await pool.query(`UPDATE users SET ${fields.join(',')}, updated_at=NOW() WHERE id=?`, values)
+    const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [targetId])
+    const list = rows as Record<string, unknown>[]
+    if (!list.length) return res.status(404).json({ message: '用户不存在' })
     await pool.query(
-      'INSERT INTO admin_logs (admin_id, target_id, action, detail) VALUES ($1,$2,$3,$4)',
+      'INSERT INTO admin_logs (admin_id, target_id, action, detail) VALUES (?, ?, ?, ?)',
       [req.user!.id, targetId, 'update_user', JSON.stringify(d)],
     )
-    return res.json(publicUser(rows[0]))
+    return res.json(publicUser(list[0]))
   } catch (err) {
     console.error('[admin update]', err)
     return res.status(500).json({ message: '保存失败' })
@@ -106,13 +106,13 @@ adminRouter.post('/users/:id/reset-password', async (req, res) => {
   try {
     const hash = await bcrypt.hash(newPassword, 10)
     const column = kind === 'secondary' ? 'secondary_hash' : 'password_hash'
-    const { rows } = await pool.query(
-      `UPDATE users SET ${column}=$1, updated_at=NOW() WHERE id=$2 RETURNING id`,
+    const [result] = await pool.query(
+      `UPDATE users SET ${column}=?, updated_at=NOW() WHERE id=?`,
       [hash, targetId],
     )
-    if (!rows.length) return res.status(404).json({ message: '用户不存在' })
+    if (!(result as { affectedRows: number }).affectedRows) return res.status(404).json({ message: '用户不存在' })
     await pool.query(
-      'INSERT INTO admin_logs (admin_id, target_id, action, detail) VALUES ($1,$2,$3,$4)',
+      'INSERT INTO admin_logs (admin_id, target_id, action, detail) VALUES (?, ?, ?, ?)',
       [req.user!.id, targetId, `reset_${kind}_password`, '管理员重置'],
     )
     return res.json({ message: '密码已重置' })
@@ -126,12 +126,12 @@ adminRouter.post('/users/:id/reset-password', async (req, res) => {
 adminRouter.get('/logs', async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1)
   try {
-    const { rows } = await pool.query(
+    const [rows] = await pool.query(
       `SELECT l.*, u.phone AS admin_phone, t.phone AS target_phone
        FROM admin_logs l
        LEFT JOIN users u ON u.id = l.admin_id
        LEFT JOIN users t ON t.id = l.target_id
-       ORDER BY l.created_at DESC LIMIT 50 OFFSET $1`,
+       ORDER BY l.created_at DESC LIMIT 50 OFFSET ?`,
       [(page - 1) * 50],
     )
     return res.json(rows)

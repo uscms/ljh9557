@@ -1,6 +1,6 @@
 # 游戏注册用户管理系统
 
-移动端优先的会员管理应用。React 18 + TypeScript + Vite + TailwindCSS 前端，Node.js + Express + PostgreSQL 18 后端。
+移动端优先的会员管理应用。React 18 + TypeScript + Vite + TailwindCSS 前端，Node.js + Express + MySQL 后端。
 
 ## 功能
 
@@ -13,7 +13,7 @@
 
 ## 本地启动
 
-[公司机 2026-11-27] 环境：Node 22，PostgreSQL 18。
+[公司机 2026-11-27] 环境：Node 22，MySQL（远程服务器需放行 3306 端口）。
 
 ```bash
 # 1. 安装依赖（请自行执行）
@@ -45,7 +45,7 @@ npm run dev
 
 ## 数据库说明
 
-`server/schema.sql` 定义 `users` 与 `admin_logs` 两张表。四个金额字段使用 `NUMERIC(18,2)`，避免浮点误差。所有密码使用 bcrypt 哈希存储，明文不会落库。
+`server/schema.sql` 定义 `users` 与 `admin_logs` 两张表。四个金额字段使用 `DECIMAL(18,2)`，避免浮点误差。所有密码使用 bcrypt 哈希存储，明文不会落库。远程 MySQL 需在服务商后台放行 3306 端口并允许你的 IP 访问。
 
 ## 接口一览
 

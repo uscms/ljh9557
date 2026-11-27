@@ -13,13 +13,12 @@ async function main() {
 
   const adminPhone = process.env.ADMIN_PHONE || '13800000000'
   const adminPassword = process.env.ADMIN_PASSWORD || 'admin123456'
-  const exists = await pool.query('SELECT id FROM users WHERE phone = $1', [adminPhone])
-  if (exists.rowCount === 0) {
+  const [exists] = await pool.query('SELECT id FROM users WHERE phone = ?', [adminPhone])
+  if ((exists as unknown[]).length === 0) {
     const hash = await bcrypt.hash(adminPassword, 10)
     await pool.query(
       `INSERT INTO users (user_no, phone, password_hash, secondary_hash, role)
-       VALUES ($1, $2, $3, $4, 'admin')
-       ON CONFLICT (phone) DO NOTHING`,
+       VALUES (?, ?, ?, ?, 'admin')`,
       ['ADMIN001', adminPhone, hash, hash],
     )
     console.log(`[db] 初始管理员已创建：${adminPhone} / ${adminPassword}`)
@@ -30,6 +29,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('[db] 初始化失败:', err)
+  console.error('[db] 初始化失败:', err.message)
   process.exit(1)
 })
