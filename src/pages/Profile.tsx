@@ -131,13 +131,22 @@ export default function Profile() {
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs text-slate-500">{label}</p>
                 {label === '钱包' && (
-                  <button
-                    type="button"
-                    onClick={() => navigate('/recharge')}
-                    className="rounded-lg bg-brand-600 px-3 py-1 text-xs font-medium text-white active:bg-brand-700"
-                  >
-                    充值
-                  </button>
+                  <div className="flex gap-1">
+                    <button
+                      type="button"
+                      onClick={() => navigate('/recharge')}
+                      className="rounded-lg bg-brand-600 px-3 py-1 text-xs font-medium text-white active:bg-brand-700"
+                    >
+                      充值
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/transfer')}
+                      className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700"
+                    >
+                      转账
+                    </button>
+                  </div>
                 )}
               </div>
               <p className="mt-1 text-xl font-bold text-slate-900">¥{Number(value).toFixed(2)}</p>

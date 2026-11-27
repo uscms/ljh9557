@@ -31,6 +31,19 @@ export interface RechargeSettings {
   qrCode: string
 }
 
+export interface TransferRecord {
+  id: number
+  from_user_id: number
+  from_user_no: string
+  to_user_id: number
+  to_user_no: string
+  type: 'wallet' | 'points'
+  amount: string
+  created_at: string
+  from_phone?: string
+  to_phone?: string
+}
+
 export interface RechargeOrder {
   id: number
   user_id: number

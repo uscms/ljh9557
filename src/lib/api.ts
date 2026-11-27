@@ -1,4 +1,4 @@
-import type { RechargeOrder, RechargeSettings } from './types'
+import type { RechargeOrder, RechargeSettings, TransferRecord } from './types'
 
 const API_BASE = '/api'
 
@@ -41,4 +41,7 @@ export const api = {
   adminRechargeDetail: (id: number) => request<RechargeOrder>(`/admin/recharges/${id}`),
   adminHandleRecharge: (id: number, status: number) =>
     request<{ message: string }>(`/admin/recharges/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  submitTransfer: (body: unknown) => request<{ message: string; balance: string }>('/transfer', { method: 'POST', body: JSON.stringify(body) }),
+  adminTransfers: (q: string, type: string, page: number) =>
+    request<{ total: number; transfers: TransferRecord[] }>(`/admin/transfers?q=${encodeURIComponent(q)}&type=${type}&page=${page}`),
 }

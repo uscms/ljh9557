@@ -2,11 +2,13 @@ import { useSearchParams } from 'react-router-dom'
 import { Layout } from '../components/Layout'
 import UsersPanel from './admin/UsersPanel'
 import RechargesPanel from './admin/RechargesPanel'
+import TransfersPanel from './admin/TransfersPanel'
 import SettingsPanel from './admin/SettingsPanel'
 
 const tabs = [
   { key: 'users', label: '会员管理' },
   { key: 'recharge', label: '汇款管理' },
+  { key: 'transfer', label: '转账记录' },
   { key: 'settings', label: '系统设置' },
 ] as const
 
@@ -48,6 +50,7 @@ export default function Admin() {
           </div>
           {tab === 'users' && <UsersPanel />}
           {tab === 'recharge' && <RechargesPanel />}
+          {tab === 'transfer' && <TransfersPanel />}
           {tab === 'settings' && <SettingsPanel />}
         </div>
       </div>

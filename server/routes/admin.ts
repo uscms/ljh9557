@@ -202,6 +202,45 @@ adminRouter.patch('/recharges/:id', async (req, res) => {
   }
 })
 
+// 转账记录（搜索 + 类型筛选 + 分页）
+adminRouter.get('/transfers', async (req, res) => {
+  const q = String(req.query.q || '').trim()
+  const type = ['wallet', 'points'].includes(String(req.query.type)) ? String(req.query.type) : ''
+  const page = Math.max(1, Number(req.query.page) || 1)
+  const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 20))
+  const like = `%${q}%`
+
+  const where: string[] = []
+  const params: unknown[] = []
+  if (q) {
+    where.push(`(t.from_user_no LIKE ? OR t.to_user_no LIKE ? OR f.phone LIKE ? OR tt.phone LIKE ?)`)
+    params.push(like, like, like, like)
+  }
+  if (type) {
+    where.push('t.type = ?')
+    params.push(type)
+  }
+  const clause = where.length ? `WHERE ${where.join(' AND ')}` : ''
+  const joins = `FROM transfers t
+    LEFT JOIN users f ON f.id = t.from_user_id
+    LEFT JOIN users tt ON tt.id = t.to_user_id`
+
+  try {
+    const [countRows] = await pool.query(`SELECT COUNT(*) AS total ${joins} ${clause}`, params)
+    const [rows] = await pool.query(
+      `SELECT t.*, f.phone AS from_phone, tt.phone AS to_phone
+       ${joins} ${clause}
+       ORDER BY t.created_at DESC, t.id DESC LIMIT ? OFFSET ?`,
+      [...params, pageSize, (page - 1) * pageSize],
+    )
+    const total = Number((countRows as { total: number }[])[0].total)
+    return res.json({ total, page, pageSize, transfers: rows })
+  } catch (err) {
+    console.error('[admin transfers]', err)
+    return res.status(500).json({ message: '加载失败' })
+  }
+})
+
 // 管理员操作日志
 adminRouter.get('/logs', async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1)

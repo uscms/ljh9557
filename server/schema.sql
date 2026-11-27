@@ -51,6 +51,21 @@ CREATE TABLE IF NOT EXISTS recharge_orders (
   INDEX idx_recharge_submitted (submitted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 会员间转账记录（钱包 / 积分，实时到账）
+CREATE TABLE IF NOT EXISTS transfers (
+  id            BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  from_user_id  BIGINT       NOT NULL,
+  from_user_no  VARCHAR(20)  NOT NULL,
+  to_user_id    BIGINT       NOT NULL,
+  to_user_no    VARCHAR(20)  NOT NULL,
+  type          VARCHAR(10)  NOT NULL,                  -- wallet / points
+  amount        DECIMAL(18,2) NOT NULL,
+  created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_transfer_from (from_user_id),
+  INDEX idx_transfer_to (to_user_id),
+  INDEX idx_transfer_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS admin_logs (
   id         BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
   admin_id   BIGINT       NOT NULL,
