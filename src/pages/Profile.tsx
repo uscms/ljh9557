@@ -6,14 +6,20 @@ import { Layout } from '../components/Layout'
 import { RegionSelect, type RegionValue } from '../components/RegionSelect'
 import { banks, splitBank } from '../lib/banks'
 
-/** 大图缩放后再存，避免 base64 过大；小图原样保留以保证二维码可识别。 */
+/** 数据库字段为 TEXT（约 64KB），base64 控制在 60000 字符内；小图原样保留保证二维码清晰。 */
+const MAX_BASE64 = 60000
+
 function readQrImage(file: File): Promise<string> {
   if (!file.type.startsWith('image/')) return Promise.reject(new Error('请选择图片文件'))
   if (file.size > 5 * 1024 * 1024) return Promise.reject(new Error('图片不能超过 5MB'))
-  if (file.size <= 500 * 1024) {
+  if (file.size <= 40 * 1024) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader()
-      reader.onload = () => resolve(String(reader.result))
+      reader.onload = () => {
+        const data = String(reader.result)
+        if (data.length > MAX_BASE64) reject(new Error('图片过大，请换一张'))
+        else resolve(data)
+      }
       reader.onerror = () => reject(new Error('读取图片失败'))
       reader.readAsDataURL(file)
     })
@@ -22,7 +28,7 @@ function readQrImage(file: File): Promise<string> {
     const url = URL.createObjectURL(file)
     const img = new Image()
     img.onload = () => {
-      const scale = Math.min(1, 1000 / Math.max(img.width, img.height))
+      const scale = Math.min(1, 800 / Math.max(img.width, img.height))
       const canvas = document.createElement('canvas')
       canvas.width = Math.max(1, Math.round(img.width * scale))
       canvas.height = Math.max(1, Math.round(img.height * scale))
@@ -30,7 +36,10 @@ function readQrImage(file: File): Promise<string> {
       if (!ctx) { URL.revokeObjectURL(url); reject(new Error('图片处理失败')); return }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
       URL.revokeObjectURL(url)
-      resolve(canvas.toDataURL('image/png'))
+      let data = canvas.toDataURL('image/png')
+      if (data.length > MAX_BASE64) data = canvas.toDataURL('image/jpeg', 0.75)
+      if (data.length > MAX_BASE64) { reject(new Error('图片压缩后仍过大，请换一张')); return }
+      resolve(data)
     }
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('图片读取失败')) }
     img.src = url
@@ -202,7 +211,7 @@ export default function Profile() {
             {form.qrCodeUrl ? (
               <img src={form.qrCodeUrl} alt="收款码预览" className="mt-3 h-40 w-40 rounded-lg border border-slate-200 object-contain" />
             ) : (
-              <p className="mt-2 text-xs text-slate-400">支持 JPG / PNG，最大 5MB</p>
+              <p className="mt-2 text-xs text-slate-400">支持 JPG / PNG，最大 5MB（自动压缩）</p>
             )}
           </div>
           <div>

@@ -4,12 +4,13 @@
 
 ## 功能
 
-- 注册：手机号、一级密码、二级密码、注册验证码（邀请人编号）、省 / 市 / 县
+- 注册：手机号、一级密码、二级密码、注册验证码（邀请人编号）、省 / 市 / 县，必须勾选会员协议
 - 登录：手机号 + 一级密码，JWT 鉴权，7 天有效
 - 会员资料：登录后查看自己的会员编号与钱包 / 共享额度 / 积分 / 抵用券
 - 资料修改：手机号、省市区、开户行、姓名、账号、收款码（需二级密码验证）
 - 一级密码修改（需原密码 + 二级密码）
-- 管理后台：用户搜索分页、编辑全部资料及数值字段、禁用账号、重置一级密码、操作日志
+- 管理后台：用户搜索分页、编辑全部资料及数值字段、禁用账号、重置一级密码、操作日志、在线编辑会员协议
+- 响应式：同一套后台手机为卡片列表，桌面自动变宽并按多列展示
 
 ## 本地启动
 
@@ -45,7 +46,7 @@ npm run dev
 
 ## 数据库说明
 
-`server/schema.sql` 定义 `users` 与 `admin_logs` 两张表。四个金额字段使用 `DECIMAL(18,2)`，避免浮点误差。所有密码使用 bcrypt 哈希存储，明文不会落库。远程 MySQL 需在服务商后台放行 3306 端口并把你的公网 IP 加入账号授权（报 `ERROR 1130` 即 IP 未授权，报 `Access denied to database` 即库名或库权限不对）。建表脚本兼容 MySQL 5.5：只用 `TIMESTAMP DEFAULT CURRENT_TIMESTAMP`，`updated_at` 由代码层 `NOW()` 维护。
+`server/schema.sql` 定义 `users`、`admin_logs`、`app_settings` 三张表（协议文本存 `app_settings.agreement`）。四个金额字段使用 `DECIMAL(18,2)`，避免浮点误差。所有密码使用 bcrypt 哈希存储，明文不会落库。远程 MySQL 需在服务商后台放行 3306 端口并把你的公网 IP 加入账号授权（报 `ERROR 1130` 即 IP 未授权，报 `Access denied to database` 即库名或库权限不对）。建表脚本兼容 MySQL 5.5：只用 `TIMESTAMP DEFAULT CURRENT_TIMESTAMP`，`updated_at` 由代码层 `NOW()` 维护。**收款码字段必须用 `TEXT` 不能用 `MEDIUMTEXT`**——MySQL 5.5 + mysql2 读取 MEDIUMTEXT 每行要数秒甚至卡死；图片在前端压缩到 base64 ≤ 60000 字符。
 
 ## 接口一览
 
@@ -60,3 +61,5 @@ npm run dev
 | PATCH | `/api/admin/users/:id` | 管理员修改用户 |
 | POST | `/api/admin/users/:id/reset-password` | 重置密码 |
 | GET | `/api/admin/logs` | 操作日志 |
+| GET | `/api/settings/agreement` | 读取会员协议（公开） |
+| PUT | `/api/settings/agreement` | 管理员保存会员协议 |

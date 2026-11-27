@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { useAuth } from '../context/AuthContext'
 
-export function Layout({ children, title }: { children: ReactNode; title: string }) {
+export function Layout({ children, title, wide = false }: { children: ReactNode; title: string; wide?: boolean }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
@@ -12,7 +12,7 @@ export function Layout({ children, title }: { children: ReactNode; title: string
   }
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-md bg-slate-100 pb-20">
+    <div className={`mx-auto min-h-screen w-full bg-slate-100 pb-20 ${wide ? 'max-w-5xl' : 'max-w-md'}`}>
       <header className="sticky top-0 z-10 flex items-center justify-between bg-brand-600 px-4 py-3 text-white">
         <div>
           <h1 className="text-lg font-bold">{title}</h1>
@@ -24,7 +24,7 @@ export function Layout({ children, title }: { children: ReactNode; title: string
       </header>
       <main className="p-4">{children}</main>
       {user && (
-        <nav className="fixed bottom-0 left-1/2 z-10 flex w-full max-w-md -translate-x-1/2 border-t border-slate-200 bg-white">
+        <nav className={`fixed bottom-0 left-1/2 z-10 flex w-full -translate-x-1/2 border-t border-slate-200 bg-white ${wide ? 'max-w-5xl' : 'max-w-md'}`}>
           <NavLink to="/profile" className={({ isActive }) => `flex-1 py-3 text-center text-sm ${isActive ? 'font-bold text-brand-600' : 'text-slate-500'}`}>
             我的
           </NavLink>

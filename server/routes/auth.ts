@@ -14,6 +14,10 @@ const registerSchema = z.object({
   province: z.string().trim().min(1, '请填写省份'),
   city: z.string().trim().min(1, '请填写城市'),
   county: z.string().trim().min(1, '请填写县/区'),
+  agreed: z.boolean({
+    required_error: '请先阅读并同意会员协议',
+    invalid_type_error: '请先阅读并同意会员协议',
+  }).refine(v => v === true, '请先阅读并同意会员协议'),
 })
 
 type UserRow = Record<string, unknown> & { id: number; role: 'user' | 'admin'; password_hash: string }
@@ -45,8 +49,8 @@ authRouter.post('/register', async (req, res) => {
     ])
 
     const [result] = await pool.query(
-      `INSERT INTO users (user_no, phone, password_hash, secondary_hash, inviter_no, province, city, county)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO users (user_no, phone, password_hash, secondary_hash, inviter_no, province, city, county, agreed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
       [userNo, phone, pwdHash, secHash, inviterNo, province, city, county],
     )
     const insertId = (result as { insertId: number }).insertId

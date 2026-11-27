@@ -29,4 +29,6 @@ export const api = {
   adminUpdate: (id: number, body: unknown) => request<unknown>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   adminResetPassword: (id: number, body: unknown) => request<{ message: string }>(`/admin/users/${id}/reset-password`, { method: 'POST', body: JSON.stringify(body) }),
   adminLogs: () => request<unknown[]>('/admin/logs'),
+  agreement: () => request<{ content: string }>('/settings/agreement'),
+  saveAgreement: (content: string) => request<{ message: string }>('/settings/agreement', { method: 'PUT', body: JSON.stringify({ content }) }),
 }

@@ -13,6 +13,10 @@ export default function Admin() {
   const [form, setForm] = useState<Record<string, string>>({})
   const [resetTarget, setResetTarget] = useState<User | null>(null)
   const [resetPwd, setResetPwd] = useState('')
+  const [agreement, setAgreement] = useState('')
+  const [agreementDraft, setAgreementDraft] = useState('')
+  const [editingAgreement, setEditingAgreement] = useState(false)
+  const [savingAgreement, setSavingAgreement] = useState(false)
   const toast = useToast()
 
   const load = useCallback(async () => {
@@ -26,6 +30,12 @@ export default function Admin() {
   }, [q, page, toast])
 
   useEffect(() => { load() }, [load])
+
+  useEffect(() => {
+    api.agreement()
+      .then(r => { setAgreement(r.content); setAgreementDraft(r.content) })
+      .catch(err => toast.error((err as Error).message))
+  }, [toast])
 
   const openEdit = (u: User) => {
     setEditing(u)
@@ -68,12 +78,26 @@ export default function Admin() {
     }
   }
 
+  const saveAgreement = async () => {
+    setSavingAgreement(true)
+    try {
+      await api.saveAgreement(agreementDraft)
+      setAgreement(agreementDraft)
+      setEditingAgreement(false)
+      toast.success('协议已保存')
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      setSavingAgreement(false)
+    }
+  }
+
   return (
-    <Layout title="用户管理">
+    <Layout title="用户管理" wide>
       <div className="space-y-4">
         <div className="card">
           <input
-            className="field"
+            className="field md:max-w-md"
             value={q}
             onChange={e => { setQ(e.target.value); setPage(1) }}
             placeholder="搜索手机号 / 会员编号 / 姓名"
@@ -81,26 +105,61 @@ export default function Admin() {
           <p className="mt-2 text-xs text-slate-400">共 {total} 位用户</p>
         </div>
 
-        {users.map(u => (
-          <div key={u.id} className="card space-y-2">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-semibold">{u.real_name || u.phone}</p>
-                <p className="text-xs text-slate-400">{u.user_no} · {u.phone}{u.status === 0 ? ' · 已禁用' : ''}</p>
-              </div>
-              <button onClick={() => openEdit(u)} className="rounded-lg bg-brand-50 px-3 py-1.5 text-sm text-brand-600">编辑</button>
+        <div className="card space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-semibold text-slate-700">会员协议</p>
+              <p className="text-xs text-slate-400">注册时用户必须勾选同意</p>
             </div>
-            <div className="grid grid-cols-4 gap-1 text-center text-xs">
-              <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-400">钱包</p><p className="font-semibold">{Number(u.wallet).toFixed(0)}</p></div>
-              <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-400">共享额度</p><p className="font-semibold">{Number(u.shared_quota).toFixed(0)}</p></div>
-              <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-400">积分</p><p className="font-semibold">{Number(u.points).toFixed(0)}</p></div>
-              <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-400">抵用券</p><p className="font-semibold">{Number(u.voucher).toFixed(0)}</p></div>
-            </div>
-            <div className="flex gap-2 pt-1">
-              <button onClick={() => { setResetTarget(u); setResetPwd('') }} className="flex-1 rounded-lg border border-slate-200 py-2 text-sm text-slate-600">重置一级密码</button>
-            </div>
+            <button
+              type="button"
+              onClick={() => { setAgreementDraft(agreement); setEditingAgreement(v => !v) }}
+              className="rounded-lg bg-brand-50 px-3 py-1.5 text-sm text-brand-600"
+            >
+              {editingAgreement ? '收起' : '编辑'}
+            </button>
           </div>
-        ))}
+          {editingAgreement ? (
+            <div className="space-y-3">
+              <textarea
+                className="field min-h-56 leading-7"
+                value={agreementDraft}
+                onChange={e => setAgreementDraft(e.target.value)}
+                placeholder="请输入会员协议内容"
+              />
+              <button className="btn-primary" onClick={saveAgreement} disabled={savingAgreement}>
+                {savingAgreement ? '保存中…' : '保存协议'}
+              </button>
+            </div>
+          ) : (
+            <p className="max-h-12 overflow-hidden whitespace-pre-wrap text-xs leading-6 text-slate-400">
+              {agreement || '暂未设置协议'}
+            </p>
+          )}
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {users.map(u => (
+            <div key={u.id} className="card space-y-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-semibold">{u.real_name || u.phone}</p>
+                  <p className="text-xs text-slate-400">{u.user_no} · {u.phone}{u.status === 0 ? ' · 已禁用' : ''}</p>
+                </div>
+                <button onClick={() => openEdit(u)} className="rounded-lg bg-brand-50 px-3 py-1.5 text-sm text-brand-600">编辑</button>
+              </div>
+              <div className="grid grid-cols-4 gap-1 text-center text-xs">
+                <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-400">钱包</p><p className="font-semibold">{Number(u.wallet).toFixed(0)}</p></div>
+                <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-400">共享额度</p><p className="font-semibold">{Number(u.shared_quota).toFixed(0)}</p></div>
+                <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-400">积分</p><p className="font-semibold">{Number(u.points).toFixed(0)}</p></div>
+                <div className="rounded-lg bg-slate-50 p-2"><p className="text-slate-400">抵用券</p><p className="font-semibold">{Number(u.voucher).toFixed(0)}</p></div>
+              </div>
+              <div className="flex gap-2 pt-1">
+                <button onClick={() => { setResetTarget(u); setResetPwd('') }} className="flex-1 rounded-lg border border-slate-200 py-2 text-sm text-slate-600">重置一级密码</button>
+              </div>
+            </div>
+          ))}
+        </div>
 
         <div className="flex items-center justify-between py-2 text-sm">
           <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="rounded-lg border border-slate-200 bg-white px-4 py-2 disabled:opacity-40">上一页</button>
@@ -111,18 +170,20 @@ export default function Admin() {
 
       {editing && (
         <div className="fixed inset-0 z-20 flex items-end justify-center bg-black/40" onClick={() => setEditing(null)}>
-          <form onSubmit={saveEdit} onClick={e => e.stopPropagation()} className="max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto rounded-t-2xl bg-white p-5">
+          <form onSubmit={saveEdit} onClick={e => e.stopPropagation()} className="max-h-[90vh] w-full max-w-2xl space-y-3 overflow-y-auto rounded-t-2xl bg-white p-5">
             <p className="text-lg font-bold">编辑用户 · {editing.user_no}</p>
-            {([
-              ['phone', '手机号'], ['province', '省'], ['city', '市'], ['county', '县/区'],
-              ['realName', '姓名'], ['bankName', '开户行'], ['bankAccount', '账号'], ['qrCodeUrl', '收款码地址'],
-              ['wallet', '钱包'], ['sharedQuota', '共享额度'], ['points', '积分'], ['voucher', '抵用券'],
-            ] as [string, string][]).map(([key, label]) => (
-              <div key={key}>
-                <label className="label">{label}</label>
-                <input className="field" value={form[key] || ''} onChange={e => setForm({ ...form, [key]: e.target.value })} />
-              </div>
-            ))}
+            <div className="grid gap-3 md:grid-cols-2">
+              {([
+                ['phone', '手机号'], ['province', '省'], ['city', '市'], ['county', '县/区'],
+                ['realName', '姓名'], ['bankName', '开户行'], ['bankAccount', '账号'], ['qrCodeUrl', '收款码地址'],
+                ['wallet', '钱包'], ['sharedQuota', '共享额度'], ['points', '积分'], ['voucher', '抵用券'],
+              ] as [string, string][]).map(([key, label]) => (
+                <div key={key}>
+                  <label className="label">{label}</label>
+                  <input className="field" value={form[key] || ''} onChange={e => setForm({ ...form, [key]: e.target.value })} />
+                </div>
+              ))}
+            </div>
             <div>
               <label className="label">状态</label>
               <select className="field" value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}>

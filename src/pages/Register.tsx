@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
@@ -12,10 +12,19 @@ export default function Register() {
     phone: '', password: '', secondaryPassword: '', inviterNo: '',
     province: '', city: '', county: '',
   })
+  const [agreed, setAgreed] = useState(false)
+  const [agreement, setAgreement] = useState('加载中…')
+  const [showAgreement, setShowAgreement] = useState(false)
   const [busy, setBusy] = useState(false)
   const { login } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    api.agreement()
+      .then(res => setAgreement(res.content || '暂无协议内容'))
+      .catch(() => setAgreement('协议加载失败，请稍后重试'))
+  }, [])
 
   const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [key]: e.target.value })
@@ -28,9 +37,13 @@ export default function Register() {
       toast.error('请选择省 / 市 / 县')
       return
     }
+    if (!agreed) {
+      toast.error('请先阅读并同意会员协议')
+      return
+    }
     setBusy(true)
     try {
-      const res = await api.register(form)
+      const res = await api.register({ ...form, agreed: true })
       login(res.token, res.user as User)
       toast.success('注册成功')
       navigate('/profile')
@@ -70,11 +83,45 @@ export default function Register() {
             />
           </div>
         </div>
+
+        <div className="card flex items-start gap-2">
+          <input
+            id="agreed"
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
+            checked={agreed}
+            onChange={e => setAgreed(e.target.checked)}
+          />
+          <div className="text-sm leading-6 text-slate-600">
+            <label htmlFor="agreed">我已阅读并同意</label>
+            <button type="button" onClick={() => setShowAgreement(true)} className="font-medium text-brand-600 underline">
+              《会员协议》
+            </button>
+          </div>
+        </div>
+
         <button className="btn-primary" disabled={busy}>{busy ? '注册中…' : '提交注册'}</button>
         <p className="text-center text-sm text-slate-500">
           已有账号？<Link to="/login" className="font-medium text-brand-600">返回登录</Link>
         </p>
       </form>
+
+      {showAgreement && (
+        <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/40" onClick={() => setShowAgreement(false)}>
+          <div className="max-h-[85vh] w-full max-w-md rounded-t-2xl bg-white p-5" onClick={e => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-lg font-bold">会员协议</p>
+              <button type="button" onClick={() => setShowAgreement(false)} className="px-2 text-slate-400">✕</button>
+            </div>
+            <div className="max-h-[65vh] overflow-y-auto whitespace-pre-wrap text-sm leading-7 text-slate-600">
+              {agreement}
+            </div>
+            <button type="button" onClick={() => { setAgreed(true); setShowAgreement(false) }} className="btn-primary mt-4">
+              我已阅读并同意
+            </button>
+          </div>
+        </div>
+      )}
     </Layout>
   )
 }
