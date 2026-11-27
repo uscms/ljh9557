@@ -12,6 +12,12 @@
 - 管理后台：用户搜索分页、编辑全部资料及数值字段、禁用账号、重置一级密码、操作日志、在线编辑会员协议
 - 响应式：同一套后台手机为卡片列表，桌面自动变宽并按多列展示
 
+[公司机 2026-11-27] 钱包充值与后台升级：
+- 会员端钱包卡片右侧「充值」按钮；充值页展示当前会员编号、后台设置的收款银行 / 账号 / 收款码、温馨提示，并可提交汇款金额、联系电话、汇款凭证截图
+- 管理后台升级为侧边栏多模块：会员管理 / 汇款管理 / 系统设置，手机端为横向标签
+- 系统设置：钱包功能开关、收款银行 / 账号 / 收款码上传、会员协议
+- 汇款管理：搜索 / 状态筛选 / 分页，查看汇款凭证，确认或驳回，记录提交与处理时间
+
 ## 本地启动
 
 [公司机 2026-11-27] 环境：Node 22，MySQL 5.5+（远程服务器需放行 3306 端口并把本机 IP 加入账号授权白名单）。
@@ -46,7 +52,7 @@ npm run dev
 
 ## 数据库说明
 
-`server/schema.sql` 定义 `users`、`admin_logs`、`app_settings` 三张表（协议文本存 `app_settings.agreement`）。四个金额字段使用 `DECIMAL(18,2)`，避免浮点误差。所有密码使用 bcrypt 哈希存储，明文不会落库。远程 MySQL 需在服务商后台放行 3306 端口并把你的公网 IP 加入账号授权（报 `ERROR 1130` 即 IP 未授权，报 `Access denied to database` 即库名或库权限不对）。建表脚本兼容 MySQL 5.5：只用 `TIMESTAMP DEFAULT CURRENT_TIMESTAMP`，`updated_at` 由代码层 `NOW()` 维护。**收款码字段必须用 `TEXT` 不能用 `MEDIUMTEXT`**——MySQL 5.5 + mysql2 读取 MEDIUMTEXT 每行要数秒甚至卡死；图片在前端压缩到 base64 ≤ 60000 字符。
+`server/schema.sql` 定义 `users`、`recharge_orders`、`admin_logs`、`app_settings` 四张表（协议、钱包开关、收款银行 / 账号 / 收款码均存 `app_settings`）。四个金额字段使用 `DECIMAL(18,2)`，避免浮点误差。所有密码使用 bcrypt 哈希存储，明文不会落库。远程 MySQL 需在服务商后台放行 3306 端口并把你的公网 IP 加入账号授权（报 `ERROR 1130` 即 IP 未授权，报 `Access denied to database` 即库名或库权限不对）。建表脚本兼容 MySQL 5.5：只用 `TIMESTAMP DEFAULT CURRENT_TIMESTAMP`，`updated_at` 由代码层 `NOW()` 维护。**收款码字段必须用 `TEXT` 不能用 `MEDIUMTEXT`**——MySQL 5.5 + mysql2 读取 MEDIUMTEXT 每行要数秒甚至卡死；图片在前端压缩到 base64 ≤ 60000 字符。
 
 ## 接口一览
 
@@ -63,3 +69,9 @@ npm run dev
 | GET | `/api/admin/logs` | 操作日志 |
 | GET | `/api/settings/agreement` | 读取会员协议（公开） |
 | PUT | `/api/settings/agreement` | 管理员保存会员协议 |
+| GET | `/api/settings/recharge` | 读取钱包开关与收款信息（公开） |
+| PUT | `/api/settings/recharge` | 管理员保存钱包开关与收款信息 |
+| POST | `/api/recharge` | 会员提交汇款金额 / 电话 / 凭证 |
+| GET | `/api/admin/recharges` | 汇款列表（搜索 / 状态 / 分页） |
+| GET | `/api/admin/recharges/:id` | 汇款单详情（含凭证） |
+| PATCH | `/api/admin/recharges/:id` | 确认（1）或驳回（2）汇款 |

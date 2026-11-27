@@ -5,6 +5,7 @@ import { authRouter } from './routes/auth.js'
 import { userRouter } from './routes/user.js'
 import { adminRouter } from './routes/admin.js'
 import { settingsRouter } from './routes/settings.js'
+import { rechargeRouter } from './routes/recharge.js'
 
 const app = express()
 app.use(cors())
@@ -21,6 +22,7 @@ app.get('/api/health', async (_req, res) => {
 
 app.use('/api/auth', authRouter)
 app.use('/api/user', userRouter)
+app.use('/api/recharge', rechargeRouter)
 app.use('/api/admin', adminRouter)
 app.use('/api/settings', settingsRouter)
 

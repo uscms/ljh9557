@@ -30,8 +30,25 @@ CREATE TABLE IF NOT EXISTS users (
 -- 系统配置（会员协议等），管理员可在后台修改
 CREATE TABLE IF NOT EXISTS app_settings (
   setting_key   VARCHAR(64)  NOT NULL PRIMARY KEY,
-  setting_value MEDIUMTEXT,
+  setting_value TEXT,
   updated_at    DATETIME     NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 会员钱包汇款单（用户提交凭证，管理员后台核对处理）
+CREATE TABLE IF NOT EXISTS recharge_orders (
+  id           BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id      BIGINT       NOT NULL,
+  user_no      VARCHAR(20)  NOT NULL,                    -- 提交时的会员编号快照
+  real_name    VARCHAR(64),                              -- 提交时的会员姓名快照
+  amount       DECIMAL(18,2) NOT NULL,                   -- 汇款金额
+  phone        VARCHAR(20)  NOT NULL,                    -- 联系电话
+  proof_url    TEXT,                                     -- 汇款凭证截图（压缩 base64）
+  status       TINYINT      NOT NULL DEFAULT 0,          -- 0 待处理 / 1 已确认 / 2 已驳回
+  submitted_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  processed_at DATETIME     NULL DEFAULT NULL,
+  INDEX idx_recharge_user (user_id),
+  INDEX idx_recharge_status (status),
+  INDEX idx_recharge_submitted (submitted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS admin_logs (

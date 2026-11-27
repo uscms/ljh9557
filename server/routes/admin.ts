@@ -122,6 +122,86 @@ adminRouter.post('/users/:id/reset-password', async (req, res) => {
   }
 })
 
+// 汇款管理列表（搜索 + 状态筛选 + 分页，列表不取凭证大图，点开详情再读）
+adminRouter.get('/recharges', async (req, res) => {
+  const q = String(req.query.q || '').trim()
+  const statusRaw = String(req.query.status || '')
+  const status = ['0', '1', '2'].includes(statusRaw) ? Number(statusRaw) : null
+  const page = Math.max(1, Number(req.query.page) || 1)
+  const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 20))
+  const like = `%${q}%`
+
+  const where: string[] = []
+  const params: unknown[] = []
+  if (q) {
+    where.push('(user_no LIKE ? OR real_name LIKE ? OR phone LIKE ?)')
+    params.push(like, like, like)
+  }
+  if (status !== null) {
+    where.push('status = ?')
+    params.push(status)
+  }
+  const clause = where.length ? `WHERE ${where.join(' AND ')}` : ''
+
+  try {
+    const [countRows] = await pool.query(
+      `SELECT COUNT(*) AS total FROM recharge_orders ${clause}`,
+      params,
+    )
+    const [rows] = await pool.query(
+      `SELECT id, user_id, user_no, real_name, amount, phone, status, submitted_at, processed_at
+       FROM recharge_orders ${clause}
+       ORDER BY submitted_at DESC, id DESC LIMIT ? OFFSET ?`,
+      [...params, pageSize, (page - 1) * pageSize],
+    )
+    const total = Number((countRows as { total: number }[])[0].total)
+    return res.json({ total, page, pageSize, orders: rows })
+  } catch (err) {
+    console.error('[admin recharges]', err)
+    return res.status(500).json({ message: '加载失败' })
+  }
+})
+
+// 汇款单详情（含汇款凭证）
+adminRouter.get('/recharges/:id', async (req, res) => {
+  const id = Number(req.params.id)
+  if (!Number.isInteger(id)) return res.status(400).json({ message: '无效的汇款单号' })
+  try {
+    const [rows] = await pool.query('SELECT * FROM recharge_orders WHERE id = ?', [id])
+    const order = (rows as Record<string, unknown>[])[0]
+    if (!order) return res.status(404).json({ message: '汇款单不存在' })
+    return res.json(order)
+  } catch (err) {
+    console.error('[admin recharge detail]', err)
+    return res.status(500).json({ message: '加载失败' })
+  }
+})
+
+// 处理汇款单：确认（1）或驳回（2）
+adminRouter.patch('/recharges/:id', async (req, res) => {
+  const id = Number(req.params.id)
+  if (!Number.isInteger(id)) return res.status(400).json({ message: '无效的汇款单号' })
+  const status = Number(req.body?.status)
+  if (status !== 1 && status !== 2) return res.status(400).json({ message: '无效的处理状态' })
+
+  try {
+    const [rows] = await pool.query('SELECT user_id, status FROM recharge_orders WHERE id = ?', [id])
+    const order = (rows as { user_id: number; status: number }[])[0]
+    if (!order) return res.status(404).json({ message: '汇款单不存在' })
+    if (order.status !== 0) return res.status(409).json({ message: '该汇款单已处理' })
+
+    await pool.query('UPDATE recharge_orders SET status = ?, processed_at = NOW() WHERE id = ?', [status, id])
+    await pool.query(
+      'INSERT INTO admin_logs (admin_id, target_id, action, detail) VALUES (?, ?, ?, ?)',
+      [req.user!.id, order.user_id, 'handle_recharge', `汇款单 #${id} ${status === 1 ? '已确认' : '已驳回'}`],
+    )
+    return res.json({ message: status === 1 ? '已确认汇款' : '已驳回汇款' })
+  } catch (err) {
+    console.error('[admin recharge handle]', err)
+    return res.status(500).json({ message: '处理失败' })
+  }
+})
+
 // 管理员操作日志
 adminRouter.get('/logs', async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1)

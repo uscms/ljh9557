@@ -1,3 +1,5 @@
+import type { RechargeOrder, RechargeSettings } from './types'
+
 const API_BASE = '/api'
 
 function getToken() {
@@ -31,4 +33,12 @@ export const api = {
   adminLogs: () => request<unknown[]>('/admin/logs'),
   agreement: () => request<{ content: string }>('/settings/agreement'),
   saveAgreement: (content: string) => request<{ message: string }>('/settings/agreement', { method: 'PUT', body: JSON.stringify({ content }) }),
+  rechargeSettings: () => request<RechargeSettings>('/settings/recharge'),
+  saveRechargeSettings: (body: RechargeSettings) => request<{ message: string }>('/settings/recharge', { method: 'PUT', body: JSON.stringify(body) }),
+  submitRecharge: (body: unknown) => request<{ message: string; id: number }>('/recharge', { method: 'POST', body: JSON.stringify(body) }),
+  adminRecharges: (q: string, status: string, page: number) =>
+    request<{ total: number; orders: RechargeOrder[] }>(`/admin/recharges?q=${encodeURIComponent(q)}&status=${status}&page=${page}`),
+  adminRechargeDetail: (id: number) => request<RechargeOrder>(`/admin/recharges/${id}`),
+  adminHandleRecharge: (id: number, status: number) =>
+    request<{ message: string }>(`/admin/recharges/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
 }

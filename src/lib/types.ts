@@ -23,3 +23,23 @@ export interface AuthResult {
   token: string
   user: User
 }
+
+export interface RechargeSettings {
+  walletEnabled: boolean
+  bankName: string
+  bankAccount: string
+  qrCode: string
+}
+
+export interface RechargeOrder {
+  id: number
+  user_id: number
+  user_no: string
+  real_name: string | null
+  amount: string
+  phone: string
+  proof_url?: string
+  status: number
+  submitted_at: string
+  processed_at: string | null
+}

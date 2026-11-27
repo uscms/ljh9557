@@ -22,6 +22,17 @@ async function main() {
     console.log('[db] qr_code_url 已改回 TEXT')
   }
 
+  // MySQL 5.5 + mysql2 读取 MEDIUMTEXT 极慢，app_settings 同样统一用 TEXT
+  const [settingCols] = await pool.query(
+    `SELECT DATA_TYPE FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'app_settings' AND COLUMN_NAME = 'setting_value'`,
+  )
+  const settingCol = (settingCols as { DATA_TYPE: string }[])[0]
+  if (settingCol && settingCol.DATA_TYPE.toLowerCase() !== 'text') {
+    await pool.query('ALTER TABLE app_settings MODIFY COLUMN setting_value TEXT')
+    console.log('[db] app_settings.setting_value 已改回 TEXT')
+  }
+
   // 旧库升级：注册协议同意时间
   const [agreedCols] = await pool.query(
     `SELECT COLUMN_NAME FROM information_schema.COLUMNS
@@ -46,12 +57,21 @@ async function main() {
     '四、协议更新',
     '本系统可根据业务需要更新本协议，更新后在管理后台公布即生效。继续使用本系统视为接受更新后的协议。',
   ].join('\n')
-  await pool.query(
-    `INSERT INTO app_settings (setting_key, setting_value, updated_at)
-     VALUES ('agreement', ?, NOW())
-     ON DUPLICATE KEY UPDATE setting_key = setting_key`,
-    [defaultAgreement],
-  )
+  const defaultSettings: [string, string][] = [
+    ['agreement', defaultAgreement],
+    ['wallet_enabled', '1'],
+    ['recharge_bank_name', ''],
+    ['recharge_bank_account', ''],
+    ['recharge_qr_code', ''],
+  ]
+  for (const [key, value] of defaultSettings) {
+    await pool.query(
+      `INSERT INTO app_settings (setting_key, setting_value, updated_at)
+       VALUES (?, ?, NOW())
+       ON DUPLICATE KEY UPDATE setting_key = setting_key`,
+      [key, value],
+    )
+  }
 
   const adminPhone = process.env.ADMIN_PHONE || '13800000000'
   const adminPassword = process.env.ADMIN_PASSWORD || 'admin123456'

@@ -1,53 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { Layout } from '../components/Layout'
 import { RegionSelect, type RegionValue } from '../components/RegionSelect'
 import { banks, splitBank } from '../lib/banks'
-
-/** 数据库字段为 TEXT（约 64KB），base64 控制在 60000 字符内；小图原样保留保证二维码清晰。 */
-const MAX_BASE64 = 60000
-
-function readQrImage(file: File): Promise<string> {
-  if (!file.type.startsWith('image/')) return Promise.reject(new Error('请选择图片文件'))
-  if (file.size > 5 * 1024 * 1024) return Promise.reject(new Error('图片不能超过 5MB'))
-  if (file.size <= 40 * 1024) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => {
-        const data = String(reader.result)
-        if (data.length > MAX_BASE64) reject(new Error('图片过大，请换一张'))
-        else resolve(data)
-      }
-      reader.onerror = () => reject(new Error('读取图片失败'))
-      reader.readAsDataURL(file)
-    })
-  }
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file)
-    const img = new Image()
-    img.onload = () => {
-      const scale = Math.min(1, 800 / Math.max(img.width, img.height))
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.max(1, Math.round(img.width * scale))
-      canvas.height = Math.max(1, Math.round(img.height * scale))
-      const ctx = canvas.getContext('2d')
-      if (!ctx) { URL.revokeObjectURL(url); reject(new Error('图片处理失败')); return }
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-      URL.revokeObjectURL(url)
-      let data = canvas.toDataURL('image/png')
-      if (data.length > MAX_BASE64) data = canvas.toDataURL('image/jpeg', 0.75)
-      if (data.length > MAX_BASE64) { reject(new Error('图片压缩后仍过大，请换一张')); return }
-      resolve(data)
-    }
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('图片读取失败')) }
-    img.src = url
-  })
-}
+import { readImage } from '../lib/image'
+import { copyText } from '../lib/clipboard'
 
 export default function Profile() {
   const { user, refresh } = useAuth()
+  const navigate = useNavigate()
   const fileRef = useRef<HTMLInputElement>(null)
   const [form, setForm] = useState({
     phone: '', province: '', city: '', county: '',
@@ -79,7 +43,7 @@ export default function Profile() {
     const file = e.target.files?.[0]
     if (!file) return
     try {
-      const dataUrl = await readQrImage(file)
+      const dataUrl = await readImage(file)
       setForm(f => ({ ...f, qrCodeUrl: dataUrl }))
     } catch (err) {
       toast.error((err as Error).message)
@@ -128,24 +92,9 @@ export default function Profile() {
 
   const copy = async (text: string, label: string) => {
     if (!text) { toast.error(`暂无${label}`); return }
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text)
-      } else {
-        const input = document.createElement('textarea')
-        input.value = text
-        input.style.position = 'fixed'
-        input.style.opacity = '0'
-        document.body.appendChild(input)
-        input.select()
-        const ok = document.execCommand('copy')
-        document.body.removeChild(input)
-        if (!ok) throw new Error('copy failed')
-      }
-      toast.success(`${label}已复制`)
-    } catch {
-      toast.error('复制失败，请长按手动复制')
-    }
+    const ok = await copyText(text)
+    if (ok) toast.success(`${label}已复制`)
+    else toast.error('复制失败，请长按手动复制')
   }
 
   const assets: [string, string][] = [
@@ -179,7 +128,18 @@ export default function Profile() {
         <div className="grid grid-cols-2 gap-3">
           {assets.map(([label, value]) => (
             <div key={label} className="card">
-              <p className="text-xs text-slate-500">{label}</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-slate-500">{label}</p>
+                {label === '钱包' && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/recharge')}
+                    className="rounded-lg bg-brand-600 px-3 py-1 text-xs font-medium text-white active:bg-brand-700"
+                  >
+                    充值
+                  </button>
+                )}
+              </div>
               <p className="mt-1 text-xl font-bold text-slate-900">¥{Number(value).toFixed(2)}</p>
             </div>
           ))}
